@@ -1,0 +1,14 @@
+plugins { id 'com.android.application' version '8.7.3' }
+def run = (System.getenv('GITHUB_RUN_NUMBER') ?: '1') as int
+android {
+  namespace 'com.sagorexa.app'
+  compileSdk 35
+  defaultConfig {
+    applicationId 'com.sagorexa.app'; minSdk 24; targetSdk 35
+    versionCode run; versionName "1.$run"
+    buildConfigField 'String', 'REPO', "\"${System.getenv('GITHUB_REPOSITORY') ?: ''}\""
+  }
+  buildFeatures { buildConfig true }
+  signingConfigs { release { storeFile file('release.jks'); storePassword System.getenv('KEYSTORE_PASS'); keyAlias 'app'; keyPassword System.getenv('KEYSTORE_PASS') } }
+  buildTypes { release { if (System.getenv('KEYSTORE_PASS')) signingConfig signingConfigs.release } }
+}

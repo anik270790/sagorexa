@@ -1,0 +1,25 @@
+name: Build APK
+on: { push: { branches: [main] }, workflow_dispatch: {} }
+permissions: { contents: write }
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 17 }
+      - uses: gradle/actions/setup-gradle@v4
+        with: { gradle-version: '8.9' }
+      - env:
+          KEYSTORE_B64: ${{ secrets.KEYSTORE_B64 }}
+          KEYSTORE_PASS: ${{ secrets.KEYSTORE_PASS }}
+        run: |
+          if [ -n "$KEYSTORE_B64" ]; then echo "$KEYSTORE_B64" | base64 -d > app/release.jks; echo "SIGNED=1" >> $GITHUB_ENV; fi
+          gradle :app:assembleRelease > build.log 2>&1 || { cat build.log; exit 1; }
+          cp app/build/outputs/apk/release/*.apk Sagor-Exam-NYC.apk
+          echo "{\"code\":$GITHUB_RUN_NUMBER}" > version.json
+      - uses: softprops/action-gh-release@v2
+        with: { tag_name: 'v${{ github.run_number }}', prerelease: "${{ env.SIGNED != '1' }}", files: "Sagor-Exam-NYC.apk\nversion.json\nbuild.log" }
+      - if: failure()
+        uses: softprops/action-gh-release@v2
+        with: { tag_name: 'failed-${{ github.run_number }}', prerelease: true, files: build.log }
